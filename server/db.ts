@@ -119,6 +119,16 @@ export async function updateRestaurantStatus(
   await db.update(restaurants).set(updateData).where(eq(restaurants.id, restaurantId));
 }
 
+export async function updateRestaurantProfile(
+  restaurantId: number,
+  data: any
+) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.update(restaurants).set(data).where(eq(restaurants.id, restaurantId));
+}
+
 export async function updateRestaurantBranding(
   restaurantId: number,
   branding: {
@@ -147,4 +157,200 @@ export async function upsertUser(user: any): Promise<void> {
   // Stub for Manus OAuth - not used in Electro-POS
   // This function is required by the SDK but not used in our custom auth
   return Promise.resolve();
+}
+
+// ============================================
+// MENU CATEGORIES
+// ============================================
+
+export async function getCategoriesByRestaurant(restaurantId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const { categories } = await import("../drizzle/schema");
+  const result = await db.select().from(categories).where(eq(categories.restaurantId, restaurantId));
+  return result;
+}
+
+export async function createCategory(category: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const { categories } = await import("../drizzle/schema");
+  const [result] = await db.insert(categories).values(category);
+  return { id: result.insertId };
+}
+
+export async function updateCategory(id: number, data: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const { categories } = await import("../drizzle/schema");
+  await db.update(categories).set(data).where(eq(categories.id, id));
+}
+
+export async function deleteCategory(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const { categories } = await import("../drizzle/schema");
+  await db.delete(categories).where(eq(categories.id, id));
+}
+
+// ============================================
+// MENU ITEMS
+// ============================================
+
+export async function getItemsByRestaurant(restaurantId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const { menuItems } = await import("../drizzle/schema");
+  const result = await db.select().from(menuItems).where(eq(menuItems.restaurantId, restaurantId));
+  return result;
+}
+
+export async function getItemsByCategory(categoryId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const { menuItems } = await import("../drizzle/schema");
+  const result = await db.select().from(menuItems).where(eq(menuItems.categoryId, categoryId));
+  return result;
+}
+
+export async function createMenuItem(item: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const { menuItems } = await import("../drizzle/schema");
+  const [result] = await db.insert(menuItems).values(item);
+  return { id: result.insertId };
+}
+
+export async function updateMenuItem(id: number, data: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const { menuItems } = await import("../drizzle/schema");
+  await db.update(menuItems).set(data).where(eq(menuItems.id, id));
+}
+
+export async function deleteMenuItem(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const { menuItems } = await import("../drizzle/schema");
+  await db.delete(menuItems).where(eq(menuItems.id, id));
+}
+
+// ============================================
+// BRANCHES
+// ============================================
+
+export async function getBranchesByRestaurant(restaurantId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const { branches } = await import("../drizzle/schema");
+  const result = await db.select().from(branches).where(eq(branches.restaurantId, restaurantId));
+  return result;
+}
+
+export async function createBranch(branch: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const { branches } = await import("../drizzle/schema");
+  const [result] = await db.insert(branches).values(branch);
+  return { id: result.insertId };
+}
+
+export async function updateBranch(id: number, data: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const { branches } = await import("../drizzle/schema");
+  await db.update(branches).set(data).where(eq(branches.id, id));
+}
+
+// ============================================
+// TABLES
+// ============================================
+
+export async function getTablesByRestaurant(restaurantId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const { tables, branches } = await import("../drizzle/schema");
+  const result = await db
+    .select()
+    .from(tables)
+    .innerJoin(branches, eq(tables.branchId, branches.id))
+    .where(eq(branches.restaurantId, restaurantId));
+  return result.map(r => r.tables);
+}
+
+export async function getTablesByBranch(branchId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const { tables } = await import("../drizzle/schema");
+  const result = await db.select().from(tables).where(eq(tables.branchId, branchId));
+  return result;
+}
+
+export async function createTable(table: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const { tables } = await import("../drizzle/schema");
+  const [result] = await db.insert(tables).values(table);
+  return { id: result.insertId };
+}
+
+export async function updateTable(id: number, data: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const { tables } = await import("../drizzle/schema");
+  await db.update(tables).set(data).where(eq(tables.id, id));
+}
+
+// ============================================
+// USER MANAGEMENT (RESTAURANT EMPLOYEES)
+// ============================================
+
+export async function createRestaurantUser(user: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const bcrypt = await import("bcryptjs");
+  const hashedPassword = await bcrypt.default.hash(user.password, 10);
+  
+  const userData = {
+    ...user,
+    passwordHash: hashedPassword,
+  };
+  delete userData.password;
+  
+  const [result] = await db.insert(users).values(userData);
+  return { id: result.insertId };
+}
+
+export async function updateUser(id: number, data: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(users).set(data).where(eq(users.id, id));
+}
+
+export async function resetUserPassword(userId: number, newPassword: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const bcrypt = await import("bcryptjs");
+  const hashedPassword = await bcrypt.default.hash(newPassword, 10);
+  
+  await db.update(users).set({ passwordHash: hashedPassword }).where(eq(users.id, userId));
 }

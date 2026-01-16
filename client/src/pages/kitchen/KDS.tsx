@@ -1,59 +1,281 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Clock, ChefHat } from "lucide-react";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  ChefHat,
+  Clock,
+  CheckCircle2,
+  AlertCircle,
+  Bell,
+  LogOut,
+  RefreshCw,
+} from "lucide-react";
+import { toast } from "sonner";
+
+interface OrderItem {
+  id: number;
+  name: string;
+  quantity: number;
+  notes?: string;
+  modifiers?: string[];
+}
+
+interface KitchenOrder {
+  id: string;
+  orderNumber: string;
+  type: "dine-in" | "takeaway" | "delivery";
+  table?: string;
+  items: OrderItem[];
+  status: "new" | "preparing" | "ready" | "served";
+  createdAt: Date;
+  startedAt?: Date;
+  completedAt?: Date;
+}
+
+const demoOrders: KitchenOrder[] = [
+  {
+    id: "1",
+    orderNumber: "001",
+    type: "dine-in",
+    table: "T5",
+    items: [
+      { id: 1, name: "Chicken Burger", quantity: 2, notes: "No onions" },
+      { id: 2, name: "French Fries", quantity: 2 },
+      { id: 3, name: "Cola", quantity: 2 },
+    ],
+    status: "new",
+    createdAt: new Date(Date.now() - 5 * 60000),
+  },
+  {
+    id: "2",
+    orderNumber: "002",
+    type: "takeaway",
+    items: [
+      { id: 4, name: "Margherita Pizza", quantity: 1 },
+      { id: 5, name: "Caesar Salad", quantity: 1 },
+    ],
+    status: "preparing",
+    createdAt: new Date(Date.now() - 10 * 60000),
+    startedAt: new Date(Date.now() - 3 * 60000),
+  },
+  {
+    id: "3",
+    orderNumber: "003",
+    type: "delivery",
+    items: [
+      { id: 6, name: "Shawarma Plate", quantity: 3 },
+      { id: 7, name: "Hummus", quantity: 2 },
+      { id: 8, name: "Falafel", quantity: 1 },
+    ],
+    status: "ready",
+    createdAt: new Date(Date.now() - 15 * 60000),
+    startedAt: new Date(Date.now() - 12 * 60000),
+    completedAt: new Date(Date.now() - 2 * 60000),
+  },
+];
 
 export default function KitchenKDS() {
-  return (
-    <div className="p-6 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold flex items-center gap-2">
-          <ChefHat className="h-8 w-8" />
-          Kitchen Display System
-        </h1>
-        <p className="text-muted-foreground">Manage incoming orders</p>
-      </div>
+  const [, setLocation] = useLocation();
+  const [orders, setOrders] = useState<KitchenOrder[]>(demoOrders);
+  const [soundEnabled, setSoundEnabled] = useState(true);
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Sample Order Card */}
-        <Card className="border-l-4 border-l-yellow-500">
-          <CardHeader>
-            <div className="flex justify-between items-start">
+  const getElapsedTime = (date: Date) => {
+    const diff = Math.floor((Date.now() - date.getTime()) / 1000);
+    const minutes = Math.floor(diff / 60);
+    const seconds = diff % 60;
+    return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+  };
+
+  const getUrgencyColor = (createdAt: Date, status: string) => {
+    if (status === "ready" || status === "served") return "border-green-500";
+    const minutes = Math.floor((Date.now() - createdAt.getTime()) / 60000);
+    if (minutes > 15) return "border-red-500 animate-pulse";
+    if (minutes > 10) return "border-orange-500";
+    if (minutes > 5) return "border-yellow-500";
+    return "border-blue-500";
+  };
+
+  const updateOrderStatus = (orderId: string, newStatus: KitchenOrder["status"]) => {
+    setOrders(
+      orders.map((order) => {
+        if (order.id === orderId) {
+          const updated = { ...order, status: newStatus };
+          if (newStatus === "preparing" && !order.startedAt) {
+            updated.startedAt = new Date();
+          }
+          if (newStatus === "ready" && !order.completedAt) {
+            updated.completedAt = new Date();
+          }
+          return updated;
+        }
+        return order;
+      })
+    );
+    toast.success(`Order #${orders.find((o) => o.id === orderId)?.orderNumber} → ${newStatus}`);
+  };
+
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const interval = setInterval(() => setTick((t) => t + 1), 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const newOrders = orders.filter((o) => o.status === "new");
+  const preparingOrders = orders.filter((o) => o.status === "preparing");
+  const readyOrders = orders.filter((o) => o.status === "ready");
+
+  const OrderCard = ({ order }: { order: KitchenOrder }) => (
+    <Card className={`border-l-4 ${getUrgencyColor(order.createdAt, order.status)}`}>
+      <CardHeader className="pb-2">
+        <div className="flex justify-between items-start">
+          <div>
+            <CardTitle className="text-xl">#{order.orderNumber}</CardTitle>
+            <div className="flex gap-2 mt-1">
+              <Badge variant="outline" className="capitalize">{order.type}</Badge>
+              {order.table && <Badge variant="secondary">Table {order.table}</Badge>}
+            </div>
+          </div>
+          <div className="text-right">
+            <div className="flex items-center gap-1 text-muted-foreground">
+              <Clock className="h-4 w-4" />
+              <span className="font-mono">{getElapsedTime(order.createdAt)}</span>
+            </div>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-2 mb-4">
+          {order.items.map((item) => (
+            <div key={item.id} className="flex justify-between items-start">
               <div>
-                <CardTitle className="text-lg">Order #001</CardTitle>
-                <CardDescription>Table 5 - Dine In</CardDescription>
-              </div>
-              <Badge variant="secondary">
-                <Clock className="w-3 h-3 mr-1" />
-                5 min
-              </Badge>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span>1x Burger</span>
-                <span className="text-muted-foreground">No onions</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span>2x Pizza</span>
-                <span className="text-muted-foreground">Extra cheese</span>
+                <span className="font-medium">{item.quantity}x {item.name}</span>
+                {item.notes && (
+                  <p className="text-sm text-orange-600 flex items-center gap-1">
+                    <AlertCircle className="h-3 w-3" />
+                    {item.notes}
+                  </p>
+                )}
               </div>
             </div>
-            <div className="flex gap-2">
-              <Button size="sm" className="flex-1">Start Preparing</Button>
-            </div>
-          </CardContent>
-        </Card>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          {order.status === "new" && (
+            <Button className="flex-1 bg-blue-600 hover:bg-blue-700" onClick={() => updateOrderStatus(order.id, "preparing")}>
+              Start Preparing
+            </Button>
+          )}
+          {order.status === "preparing" && (
+            <Button className="flex-1 bg-green-600 hover:bg-green-700" onClick={() => updateOrderStatus(order.id, "ready")}>
+              <CheckCircle2 className="mr-2 h-4 w-4" />
+              Mark Ready
+            </Button>
+          )}
+          {order.status === "ready" && (
+            <Button className="flex-1" variant="outline" onClick={() => updateOrderStatus(order.id, "served")}>
+              Served / Picked Up
+            </Button>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
 
-        {/* Empty State */}
-        <Card className="md:col-span-2">
-          <CardContent className="flex flex-col items-center justify-center py-12">
-            <ChefHat className="h-12 w-12 text-muted-foreground mb-4" />
-            <p className="text-lg font-medium">No active orders</p>
-            <p className="text-sm text-muted-foreground">New orders will appear here</p>
-          </CardContent>
-        </Card>
+  return (
+    <div className="h-screen flex flex-col bg-slate-900">
+      <header className="bg-slate-800 text-white px-6 py-4 flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <ChefHat className="h-8 w-8 text-orange-400" />
+          <div>
+            <h1 className="text-2xl font-bold">Kitchen Display</h1>
+            <p className="text-slate-400 text-sm">Electro-POS</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-6 text-sm">
+            <div className="text-center">
+              <p className="text-2xl font-bold text-blue-400">{newOrders.length}</p>
+              <p className="text-slate-400">New</p>
+            </div>
+            <div className="text-center">
+              <p className="text-2xl font-bold text-yellow-400">{preparingOrders.length}</p>
+              <p className="text-slate-400">Preparing</p>
+            </div>
+            <div className="text-center">
+              <p className="text-2xl font-bold text-green-400">{readyOrders.length}</p>
+              <p className="text-slate-400">Ready</p>
+            </div>
+          </div>
+          <Button variant="ghost" size="icon" className="text-white" onClick={() => setSoundEnabled(!soundEnabled)}>
+            <Bell className={`h-5 w-5 ${soundEnabled ? "text-green-400" : "text-slate-500"}`} />
+          </Button>
+          <Button variant="ghost" size="icon" className="text-white" onClick={() => toast.info("Refreshing...")}>
+            <RefreshCw className="h-5 w-5" />
+          </Button>
+          <Button variant="ghost" className="text-white" onClick={() => setLocation("/login")}>
+            <LogOut className="mr-2 h-4 w-4" />
+            Exit
+          </Button>
+        </div>
+      </header>
+
+      <div className="flex-1 grid grid-cols-3 gap-4 p-4 overflow-hidden">
+        <div className="flex flex-col">
+          <div className="bg-blue-600 text-white px-4 py-2 rounded-t-lg flex items-center justify-between">
+            <h2 className="font-bold text-lg">NEW ORDERS</h2>
+            <Badge variant="secondary" className="bg-white text-blue-600">{newOrders.length}</Badge>
+          </div>
+          <ScrollArea className="flex-1 bg-slate-800 rounded-b-lg p-3">
+            <div className="space-y-3">
+              {newOrders.map((order) => (<OrderCard key={order.id} order={order} />))}
+              {newOrders.length === 0 && (
+                <div className="text-center py-12 text-slate-500">
+                  <CheckCircle2 className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                  <p>No new orders</p>
+                </div>
+              )}
+            </div>
+          </ScrollArea>
+        </div>
+
+        <div className="flex flex-col">
+          <div className="bg-yellow-600 text-white px-4 py-2 rounded-t-lg flex items-center justify-between">
+            <h2 className="font-bold text-lg">PREPARING</h2>
+            <Badge variant="secondary" className="bg-white text-yellow-600">{preparingOrders.length}</Badge>
+          </div>
+          <ScrollArea className="flex-1 bg-slate-800 rounded-b-lg p-3">
+            <div className="space-y-3">
+              {preparingOrders.map((order) => (<OrderCard key={order.id} order={order} />))}
+              {preparingOrders.length === 0 && (
+                <div className="text-center py-12 text-slate-500">
+                  <ChefHat className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                  <p>Nothing being prepared</p>
+                </div>
+              )}
+            </div>
+          </ScrollArea>
+        </div>
+
+        <div className="flex flex-col">
+          <div className="bg-green-600 text-white px-4 py-2 rounded-t-lg flex items-center justify-between">
+            <h2 className="font-bold text-lg">READY</h2>
+            <Badge variant="secondary" className="bg-white text-green-600">{readyOrders.length}</Badge>
+          </div>
+          <ScrollArea className="flex-1 bg-slate-800 rounded-b-lg p-3">
+            <div className="space-y-3">
+              {readyOrders.map((order) => (<OrderCard key={order.id} order={order} />))}
+              {readyOrders.length === 0 && (
+                <div className="text-center py-12 text-slate-500">
+                  <Bell className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                  <p>No orders ready</p>
+                </div>
+              )}
+            </div>
+          </ScrollArea>
+        </div>
       </div>
     </div>
   );

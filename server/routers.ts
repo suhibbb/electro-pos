@@ -6,6 +6,7 @@ import { publicProcedure, router } from "./_core/trpc";
 import * as db from "./db";
 import { generateToken, setAuthCookie, clearAuthCookie } from "./auth";
 import { superadminRouter } from "./superadmin-routers";
+import { ownerRouter } from "./owner-routers";
 
 // Super Admin hard-coded credentials
 const SUPER_ADMIN_EMAIL = "suhib.omar12001@gmail.com";
@@ -14,6 +15,7 @@ const SUPER_ADMIN_PASSWORD = "suhibZetawy.1";
 export const appRouter = router({
   system: systemRouter,
   superadmin: superadminRouter,
+  owner: ownerRouter,
   
   // ============================================
   // AUTHENTICATION FLOW

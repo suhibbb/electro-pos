@@ -9,6 +9,11 @@ import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import AdminDashboard from "./pages/admin/Dashboard";
 import OwnerDashboard from "./pages/owner/Dashboard";
+import MenuManagement from "./pages/owner/MenuManagement";
+import StaffManagement from "./pages/owner/StaffManagement";
+import BranchesManagement from "./pages/owner/BranchesManagement";
+import OwnerSettings from "./pages/owner/Settings";
+import OwnerReports from "./pages/owner/Reports";
 import CashierPOS from "./pages/cashier/POS";
 import KitchenKDS from "./pages/kitchen/KDS";
 import HRDashboard from "./pages/hr/Dashboard";
@@ -20,15 +25,23 @@ function Router() {
       <Route path={"/login"} component={Login} />
       <Route path={"/signup"} component={Signup} />
       
-      {/* Role-based dashboards */}
+      {/* Super Admin */}
       <Route path={"/admin"} component={AdminDashboard} />
+      
+      {/* Owner Routes */}
       <Route path={"/owner"} component={OwnerDashboard} />
+      <Route path={"/owner/menu"} component={MenuManagement} />
+      <Route path={"/owner/staff"} component={StaffManagement} />
+      <Route path={"/owner/branches"} component={BranchesManagement} />
+      <Route path={"/owner/settings"} component={OwnerSettings} />
+      <Route path={"/owner/reports"} component={OwnerReports} />
+      
+      {/* Staff Routes */}
       <Route path={"/pos"} component={CashierPOS} />
       <Route path={"/kitchen"} component={KitchenKDS} />
       <Route path={"/hr"} component={HRDashboard} />
       
       <Route path={"/404"} component={NotFound} />
-      {/* Final fallback route */}
       <Route component={NotFound} />
     </Switch>
   );
