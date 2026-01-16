@@ -292,10 +292,13 @@ class SDKServer {
       throw ForbiddenError("User not found");
     }
 
-    await db.upsertUser({
-      openId: user.openId,
-      lastSignedIn: signedInAt,
-    });
+    // Update last sign in if user has openId (Manus OAuth users)
+    if ('openId' in user && (user as any).openId) {
+      await db.upsertUser({
+        openId: (user as any).openId,
+        lastSignedIn: signedInAt,
+      });
+    }
 
     return user;
   }

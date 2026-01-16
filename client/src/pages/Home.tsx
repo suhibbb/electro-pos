@@ -1,31 +1,41 @@
-import { useAuth } from "@/_core/hooks/useAuth";
+import { useEffect } from "react";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
-import { getLoginUrl } from "@/const";
-import { Streamdown } from 'streamdown';
 
-/**
- * All content in this page are only for example, replace with your own feature implementation
- * When building pages, remember your instructions in Frontend Workflow, Frontend Best Practices, Design Guide and Common Pitfalls
- */
 export default function Home() {
-  // The userAuth hooks provides authentication state
-  // To implement login/logout functionality, simply call logout() or redirect to getLoginUrl()
-  let { user, loading, error, isAuthenticated, logout } = useAuth();
+  const [, setLocation] = useLocation();
 
-  // If theme is switchable in App.tsx, we can implement theme toggling like this:
-  // const { theme, toggleTheme } = useTheme();
+  useEffect(() => {
+    // Redirect to login after a short delay
+    const timer = setTimeout(() => {
+      setLocation("/login");
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [setLocation]);
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <main>
-        {/* Example: lucide-react for icons */}
-        <Loader2 className="animate-spin" />
-        Example Page
-        {/* Example: Streamdown for markdown rendering */}
-        <Streamdown>Any **markdown** content</Streamdown>
-        <Button variant="default">Example Button</Button>
-      </main>
+    <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
+      <div className="text-center">
+        <h1 className="text-6xl font-bold text-indigo-600 mb-4">Electro-POS</h1>
+        <p className="text-xl text-gray-700 mb-8">
+          Professional Restaurant Management & POS System
+        </p>
+        <div className="flex gap-4 justify-center">
+          <Button
+            size="lg"
+            onClick={() => setLocation("/login")}
+          >
+            Sign In
+          </Button>
+          <Button
+            size="lg"
+            variant="outline"
+            onClick={() => setLocation("/signup")}
+          >
+            Register Restaurant
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }
