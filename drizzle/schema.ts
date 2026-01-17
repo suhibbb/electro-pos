@@ -216,6 +216,8 @@ export const orders = mysqlTable("orders", {
   cashierId: int("cashier_id").notNull(), // User who created the order
   customerName: varchar("customer_name", { length: 255 }),
   customerPhone: varchar("customer_phone", { length: 50 }),
+  driverName: varchar("driver_name", { length: 255 }), // For delivery/takeaway
+  shiftId: int("shift_id"), // Link to cashier shift
   // Order status
   status: mysqlEnum("status", ["new", "preparing", "ready", "served", "completed", "cancelled"]).default("new").notNull(),
   // Pricing (tax-inclusive)
@@ -333,6 +335,8 @@ export const employees = mysqlTable("employees", {
   branchId: int("branch_id"),
   hireDate: timestamp("hire_date"),
   salary: decimal("salary", { precision: 10, scale: 2 }),
+  hourlyRate: decimal("hourly_rate", { precision: 10, scale: 2 }),
+  dailyHours: decimal("daily_hours", { precision: 4, scale: 2 }).default("8.00"),
   isActive: boolean("is_active").default(true).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (table) => ({

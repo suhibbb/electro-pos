@@ -69,3 +69,57 @@
 - [x] Test role-based access control
 - [x] Create project checkpoint
 - [x] Package and deliver all files to user
+
+
+## New Feature Requests (User Feedback)
+
+### Menu Management Fixes
+- [x] Fix menu categories to work with real database
+- [x] Fix menu items CRUD operations
+- [x] Connect menu to POS for order creation
+
+### Sales & Dashboard Integration
+- [x] Connect Owner Today Sales with real order data
+- [x] Show actual cash sales in Owner dashboard
+- [x] Real-time sales updates
+
+### Shift Management System
+- [x] Open Shift with starting cash amount (Open Cash)
+- [x] Close Shift with ending cash amount
+- [x] Calculate difference (sales = ending - starting cash)
+- [x] Cashier can view their shift sales
+- [x] Shift history and reports
+
+### Receipt & Invoice System
+- [x] Print receipt immediately after order
+- [x] Add restaurant logo on receipt
+- [x] Add cashier notes (for kitchen only, NOT on customer receipt)
+- [x] Receipt customization options
+
+### Cashier Enhancements
+- [x] Add notes field for orders
+- [x] Driver name field for Takeaway/Delivery orders
+- [x] View current shift sales summary
+- [x] Order history within shift
+
+### Owner Staff Management
+- [x] Assign employee to specific branch
+- [x] Change employee branch assignment
+- [x] Branch-based access control
+
+### HR Payroll System
+- [x] Set hourly rate per employee
+- [x] Set daily working hours
+- [x] Calculate monthly salary based on attendance
+- [x] Salary reports per employee
+- [x] Payroll summary
+
+### Multi-Language Support
+- [x] Arabic language support
+- [x] English language support
+- [x] Language switcher in UI
+- [x] RTL layout for Arabic
+
+## Bug Fixes & Clarifications
+- [x] Cashier notes should only appear on Kitchen screen, NOT on customer receipt
+- [x] Fix TypeScript errors in Settings page (missing schema fields)

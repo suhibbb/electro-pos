@@ -244,6 +244,20 @@ export async function deleteMenuItem(id: number) {
   await db.delete(menuItems).where(eq(menuItems.id, id));
 }
 
+export async function toggleMenuItemAvailability(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const { menuItems } = await import("../drizzle/schema");
+  const { not } = await import("drizzle-orm");
+  
+  // Get current item
+  const [item] = await db.select().from(menuItems).where(eq(menuItems.id, id)).limit(1);
+  if (item) {
+    await db.update(menuItems).set({ isAvailable: !item.isAvailable }).where(eq(menuItems.id, id));
+  }
+}
+
 // ============================================
 // BRANCHES
 // ============================================
@@ -353,4 +367,113 @@ export async function resetUserPassword(userId: number, newPassword: string) {
   const hashedPassword = await bcrypt.default.hash(newPassword, 10);
   
   await db.update(users).set({ passwordHash: hashedPassword }).where(eq(users.id, userId));
+}
+
+
+// ============================================
+// ORDERS & SALES
+// ============================================
+
+export async function getTodaySales(restaurantId: number) {
+  const db = await getDb();
+  if (!db) return { totalSales: 0, cashSales: 0, cardSales: 0, ordersCount: 0 };
+  
+  const { orders, payments } = await import("../drizzle/schema");
+  const { sql, and, gte } = await import("drizzle-orm");
+  
+  // Get today's start
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  
+  // Get total sales from orders
+  const ordersResult = await db
+    .select({
+      totalSales: sql<number>`COALESCE(SUM(${orders.total}), 0)`,
+      ordersCount: sql<number>`COUNT(*)`,
+    })
+    .from(orders)
+    .where(and(
+      eq(orders.restaurantId, restaurantId),
+      gte(orders.createdAt, today)
+    ));
+  
+  // Get cash/card breakdown from payments
+  const paymentsResult = await db
+    .select({
+      cashSales: sql<number>`COALESCE(SUM(CASE WHEN ${payments.paymentMethod} = 'cash' THEN ${payments.amount} ELSE 0 END), 0)`,
+      cardSales: sql<number>`COALESCE(SUM(CASE WHEN ${payments.paymentMethod} = 'card' THEN ${payments.amount} ELSE 0 END), 0)`,
+    })
+    .from(payments)
+    .where(and(
+      eq(payments.restaurantId, restaurantId),
+      gte(payments.paidAt, today)
+    ));
+  
+  return {
+    totalSales: Number(ordersResult[0]?.totalSales) || 0,
+    cashSales: Number(paymentsResult[0]?.cashSales) || 0,
+    cardSales: Number(paymentsResult[0]?.cardSales) || 0,
+    ordersCount: Number(ordersResult[0]?.ordersCount) || 0,
+  };
+}
+
+export async function getActiveOrdersCount(restaurantId: number) {
+  const db = await getDb();
+  if (!db) return 0;
+  
+  const { orders } = await import("../drizzle/schema");
+  const { sql, and, or } = await import("drizzle-orm");
+  
+  const result = await db
+    .select({ count: sql<number>`COUNT(*)` })
+    .from(orders)
+    .where(and(
+      eq(orders.restaurantId, restaurantId),
+      or(
+        eq(orders.status, "new"),
+        eq(orders.status, "preparing")
+      )
+    ));
+  
+  return result[0]?.count || 0;
+}
+
+export async function getRecentOrders(restaurantId: number, limit: number = 10) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const { orders } = await import("../drizzle/schema");
+  const { desc } = await import("drizzle-orm");
+  
+  return await db
+    .select()
+    .from(orders)
+    .where(eq(orders.restaurantId, restaurantId))
+    .orderBy(desc(orders.createdAt))
+    .limit(limit);
+}
+
+export async function createOrder(order: any) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const { orders } = await import("../drizzle/schema");
+  const [result] = await db.insert(orders).values(order);
+  return { id: result.insertId };
+}
+
+export async function updateOrderStatus(orderId: number, status: "new" | "preparing" | "ready" | "served" | "completed" | "cancelled") {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const { orders } = await import("../drizzle/schema");
+  await db.update(orders).set({ status }).where(eq(orders.id, orderId));
+}
+
+export async function getOrdersByShift(shiftId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const { orders } = await import("../drizzle/schema");
+  return await db.select().from(orders).where(eq(orders.shiftId, shiftId));
 }

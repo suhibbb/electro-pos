@@ -154,6 +154,13 @@ export const ownerRouter = router({
       return { success: true };
     }),
   
+  toggleMenuItemAvailability: ownerProcedure
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input }) => {
+      await db.toggleMenuItemAvailability(input.id);
+      return { success: true };
+    }),
+  
   // ============================================
   // BRANCHES
   // ============================================
@@ -301,14 +308,26 @@ export const ownerRouter = router({
     const categories = await db.getCategoriesByRestaurant(restaurantId);
     const items = await db.getItemsByRestaurant(restaurantId);
     const branches = await db.getBranchesByRestaurant(restaurantId);
+    const todaySales = await db.getTodaySales(restaurantId);
+    const activeOrders = await db.getActiveOrdersCount(restaurantId);
     
     return {
-      totalSales: 0, // TODO: Calculate from orders
-      activeOrders: 0, // TODO: Get from orders table
+      totalSales: todaySales.totalSales,
+      activeOrders,
       staffMembers: users.length,
       menuItems: items.length,
       categories: categories.length,
       branches: branches.length,
     };
+  }),
+  
+  getTodaySales: ownerProcedure.query(async ({ ctx }) => {
+    const restaurantId = 1; // TODO: Get from auth
+    return await db.getTodaySales(restaurantId);
+  }),
+  
+  getRecentOrders: ownerProcedure.query(async ({ ctx }) => {
+    const restaurantId = 1; // TODO: Get from auth
+    return await db.getRecentOrders(restaurantId, 10);
   }),
 });

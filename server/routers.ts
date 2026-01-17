@@ -4,9 +4,12 @@ import { TRPCError } from "@trpc/server";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router } from "./_core/trpc";
 import * as db from "./db";
-import { generateToken, setAuthCookie, clearAuthCookie } from "./auth";
+import { generateToken, setAuthCookie, clearAuthCookie, verifyToken } from "./auth";
 import { superadminRouter } from "./superadmin-routers";
 import { ownerRouter } from "./owner-routers";
+import { cashierRouter } from "./cashier-routers";
+import { kitchenRouter } from "./kitchen-routers";
+import { hrRouter } from "./hr-routers";
 
 // Super Admin hard-coded credentials
 const SUPER_ADMIN_EMAIL = "suhib.omar12001@gmail.com";
@@ -16,6 +19,9 @@ export const appRouter = router({
   system: systemRouter,
   superadmin: superadminRouter,
   owner: ownerRouter,
+  cashier: cashierRouter,
+  kitchen: kitchenRouter,
+  hr: hrRouter,
   
   // ============================================
   // AUTHENTICATION FLOW
@@ -175,8 +181,19 @@ export const appRouter = router({
     
     // Get current user
     me: publicProcedure.query(async ({ ctx }) => {
-      // For now return null, will be implemented with custom context
-      return null;
+      // Get token from cookie
+      const token = ctx.req.cookies?.["electro_pos_session"];
+      if (!token) return null;
+      
+      try {
+        const payload = verifyToken(token);
+        if (!payload) return null;
+        
+        const user = await db.getUserById(payload.userId);
+        return user || null;
+      } catch {
+        return null;
+      }
     }),
     
     // Logout

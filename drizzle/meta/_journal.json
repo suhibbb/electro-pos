@@ -8,6 +8,13 @@
       "when": 1768596730174,
       "tag": "0000_white_joseph",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1768653196086,
+      "tag": "0001_freezing_human_robot",
+      "breakpoints": true
     }
   ]
 }
